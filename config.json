@@ -1,0 +1,33 @@
+{
+  "window": {
+    "width": 1200,
+    "height": 900,
+    "title": "3D Model Viewer"
+  },
+  "camera": {
+    "position": [0.0, 3.0, 10.0],
+    "fov": 45.0,
+    "movementSpeed": 2.5,
+    "mouseSensitivity": 0.1
+  },
+  "render": {
+    "enableDepthTest": true,
+    "clearColor": [0.2, 0.3, 0.3, 1.0]
+  },
+  "model": {
+    "path": "models/14025_Soda_Can_v3_l3.obj",
+    "scale": [0.1, 0.1, 0.1],
+    "rotation": [30.0, 0.0, 0.0],
+    "translate": [0.0, 0.0, 0.0]
+  },
+  "shader": {
+    "vertex": "shaders/1.model_loading.vs",
+    "fragment": "shaders/1.model_loading.fs"
+  },
+  "textures": {
+    "cube": "res/Ano.png",
+    "sphere": "res/rosewood.png",
+    "cylinder": "res/metal.png",
+    "terrain": "res/sandy_texture.png"
+  }
+}
