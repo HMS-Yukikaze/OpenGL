@@ -21,6 +21,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glm)
 
+FetchContent_Declare(
+    Assimp
+    GIT_REPOSITORY https://github.com/assimp/assimp.git
+    GIT_TAG        v6.0.2
+)
+FetchContent_MakeAvailable(Assimp)
+
 #add head-only glad/gh.h
 add_library(glad INTERFACE)
 
@@ -33,7 +40,7 @@ target_include_directories(glad INTERFACE $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/
 
 add_executable(${PROJECT_NAME} main.cpp ${SRC_FILES})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE glfw glad glm)
+target_link_libraries(${PROJECT_NAME} PRIVATE glfw glad glm assimp)
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
 #target_compile_definitions(${PROJECT_NAME} PRIVATE GLAD_GL_IMPLEMENTATION)
@@ -48,4 +55,11 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_SOURCE_DIR}/texture"
     "$<TARGET_FILE_DIR:${PROJECT_NAME}>/res"
+)
+
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD    
+    COMMAND ${CMAKE_COMMAND} -E copy
+        "$<TARGET_FILE:assimp>"
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/"
+    COMMENT "Copying assimp runtime DLL/SO to executable directory."
 )
