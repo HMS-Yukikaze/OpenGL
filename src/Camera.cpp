@@ -2,7 +2,7 @@
 #include <cmath>
 
 Camera::Camera(glm::vec3 position, glm::vec3 up, float yaw, float pitch) 
-    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Fov(FOV), WorldUp(up) {
+    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), zoom(FOV), WorldUp(up) {
     Position = position;
     Yaw = yaw;
     Pitch = pitch;
@@ -45,11 +45,11 @@ void Camera::ProcessMouseMovement(float xoffset, float yoffset, bool constrainPi
 }
 
 void Camera::ProcessMouseScroll(float yoffset) {
-    Fov -= (float)yoffset;
-    if (Fov < 1.0f)
-        Fov = 1.0f;
-    if (Fov > 90.0f)
-        Fov = 90.0f;
+    zoom -= (float)yoffset;
+    if (zoom < 1.0f)
+        zoom = 1.0f;
+    if (zoom > 90.0f)
+        zoom = 90.0f;
 }
 
 void Camera::updateCameraVectors() {

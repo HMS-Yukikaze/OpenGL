@@ -37,7 +37,7 @@ public:
     // 摄像机选项
     float MovementSpeed;
     float MouseSensitivity;
-    float Fov;
+    float zoom;
 
     /**
      * @brief 构造函数

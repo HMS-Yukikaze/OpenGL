@@ -1,22 +1,34 @@
 #pragma once
-#include "Object.h"
+#include <glad/gl.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include "Shader.h"
-#include "Texture.h" 
+#include "Model.h" // 引入 Model.h 以使用 TextureFromFile 函数
 #include <vector>
 
-/**
- * @brief 圆柱体对象类，继承自Object，包含顶点生成逻辑。
- */
-class CylinderObject : public Object {
+class Cylinder {
 public:
-    CylinderObject(std::shared_ptr<Shader> shader, const std::string& texturePath);
-    ~CylinderObject() override = default;
+    Cylinder(
+        float radius, 
+        float height,
+        unsigned int sectorCount,
+        const std::string& texturePath);
 
-    void init() override;
-    void draw(const glm::mat4& view, const glm::mat4& projection) override;
+    ~Cylinder();
+    void Draw(Shader& shader, const glm::mat4& model);
 
 private:
-    std::unique_ptr<GLMesh> mesh_;  // VAO/VBO/EBO 管理
-    std::unique_ptr<Texture> texture_; // 贴图
-    int vertexCount_ = 0;           // 用于 glDrawArrays 的顶点数量
+    void setupCylinder(const std::string& texturePath);
+    void buildVertices();
+
+private:
+    unsigned int VAO, VBO, EBO;
+    unsigned int textureID;
+
+    float radius;
+    float height;
+    unsigned int sectorCount;
+
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
 };

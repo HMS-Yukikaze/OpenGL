@@ -1,22 +1,37 @@
 #pragma once
-#include "Object.h"
-#include "Shader.h"
-#include "Texture.h" 
+#include <glad/gl.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 #include <vector>
+#include <cmath>
+#include <string>
 
-/**
- * @brief 球体对象类，继承自Object，包含顶点生成逻辑。
- */
-class SphereObject : public Object {
+#include <stb_image.h>
+#include "Shader.h"
+#include "Model.h"
+
+// 球体几何体和渲染类
+class Sphere {
 public:
-    SphereObject(std::shared_ptr<Shader> shader, const std::string& texturePath);
-    ~SphereObject() override = default;
+    Sphere(
+        float radius,
+        unsigned int sectorCount,
+        unsigned int stackCount,
+        const std::string& texturePath);
 
-    void init() override;
-    void draw(const glm::mat4& view, const glm::mat4& projection) override;
+    ~Sphere();
+    void Draw(Shader& shader, const glm::mat4& model);
 
 private:
-    std::unique_ptr<GLMesh> mesh_;  // VAO/VBO/EBO 管理
-    std::unique_ptr<Texture> texture_; // 贴图
-    int vertexCount_ = 0;           // 用于 glDrawArrays 的顶点数量
+    void setupSphere(const std::string& texturePath);
+
+private:
+    unsigned int sphereVAO, sphereVBO, sphereEBO;
+    unsigned int sphereTextureID;
+
+    float radius;
+    unsigned int sectorCount, stackCount;
+
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
 };

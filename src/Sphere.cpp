@@ -1,123 +1,113 @@
 #include "../include/Sphere.h"
-#include <cmath>
-#include <glm/gtc/constants.hpp>
+#include <iostream>
 
-SphereObject::SphereObject(std::shared_ptr<Shader> shader, const std::string& texturePath)
-    : Object{std::move(shader)}, 
-    mesh_{std::make_unique<GLMesh>()},
-    texture_{std::make_unique<Texture>(texturePath)}
-    {}
+Sphere::Sphere(float radius, unsigned int sectorCount, unsigned int stackCount, const std::string& texturePath) :
+    sphereVAO(0),
+    sphereVBO(0),
+    sphereEBO(0),
+    sphereTextureID(0),
+    radius(radius),
+    sectorCount(sectorCount),
+    stackCount(stackCount)
+{
+    setupSphere(texturePath);
+}
 
-void SphereObject::init() {
-    std::vector<float> vertices;
-    // 参数设置
-    const float radius = 0.5f;
-    const int sectorCount = 36; // 经度分割数
-    const int stackCount = 18;  // 纬度分割数
-    
-    float x, y, z, xy; // 临时变量
-    float nx, ny, nz;  // 法线（这里不需要，但保留结构）
-    float s, t;        // 纹理坐标
+Sphere::~Sphere()
+{
+    glDeleteVertexArrays(1, &sphereVAO);
+    glDeleteBuffers(1, &sphereVBO);
+    glDeleteBuffers(1, &sphereEBO);
+    glDeleteTextures(1, &sphereTextureID);
+}
 
-    // 顶点数据生成 (位置: 3, 法线: 3, 纹理: 2) -> 8 float/vertex
-    // 但是我们的Shader只接收 Pos(3) + Tex(2) -> 5 float/vertex
-    
-    float sectorStep = 2 * glm::pi<float>() / sectorCount;
-    float stackStep = glm::pi<float>() / stackCount;
-    float sectorAngle, stackAngle;
+void Sphere::Draw(Shader& shader, const glm::mat4& model)
+{
+    shader.use();
+    shader.setMat4("model", model);
 
-    for (int i = 0; i <= stackCount; ++i) {
-        stackAngle = glm::pi<float>() / 2 - i * stackStep; // 从 +90 到 -90 度
-        xy = radius * cos(stackAngle);                     // 当前圆的半径
-        z = radius * sin(stackAngle);                      // Z 坐标
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, sphereTextureID);
+    shader.setInt("texture_diffuse1", 0);
 
-        // 从 0 到 360 度
-        for (int j = 0; j <= sectorCount; ++j) {
-            sectorAngle = j * sectorStep;
+    glBindVertexArray(sphereVAO);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, 0);
+    glBindVertexArray(0);
+}
 
-            // 顶点位置 (x, y, z)
-            x = xy * cos(sectorAngle); // X 坐标
-            y = xy * sin(sectorAngle); // Y 坐标
-            
-            // 注意：OpenGL是右手坐标系，这里使用 Y 向上, Z 向前/后，和标准球坐标系不同
-            // 如果希望 Z 向上，则需要调整
-            
-            // 位置
+void Sphere::setupSphere(const std::string& texturePath)
+{
+    sphereTextureID = TextureFromFile(texturePath.c_str(), "res", false);
+
+    const float PI = glm::pi<float>();
+    for (unsigned int i = 0; i <= stackCount; ++i) {
+        float stackAngle = PI / 2 - i * PI / stackCount;
+        float xy = radius * cosf(stackAngle);
+        float z = radius * sinf(stackAngle);
+
+        for (unsigned int j = 0; j <= sectorCount; ++j) {
+            float sectorAngle = j * 2 * PI / sectorCount;
+
+            float x = xy * cosf(sectorAngle);
+            float y = xy * sinf(sectorAngle);
+
+            float s = (float)j / sectorCount;
+            float t = (float)i / stackCount;
+
             vertices.push_back(x);
             vertices.push_back(y);
             vertices.push_back(z);
-            
-            // 纹理坐标 (s, t)
-            s = (float)j / sectorCount;
-            t = (float)i / stackCount;
+
+            glm::vec3 normal = glm::normalize(glm::vec3(x, y, z));
+            vertices.push_back(normal.x);
+            vertices.push_back(normal.y);
+            vertices.push_back(normal.z);
+
             vertices.push_back(s);
             vertices.push_back(t);
         }
     }
-    
-    // 将四边形转化为三角形
-    std::vector<float> finalVertices;
-    int k1, k2;
-    for (int i = 0; i < stackCount; ++i) {
-        k1 = i * (sectorCount + 1); // 当前纬度的起始索引
-        k2 = (i + 1) * (sectorCount + 1); // 下一纬度的起始索引
 
-        for (int j = 0; j < sectorCount; ++j, ++k1, ++k2) {
-            // k1, k1+1, k2
-            // k2, k1+1, k2+1
-            
-            // 6个顶点数据
-            // k1, k2, k1+1 (三角面 1)
-            // (k1: 0, k2: 1)
-            finalVertices.insert(finalVertices.end(), vertices.begin() + k1 * 5, vertices.begin() + k1 * 5 + 5);
-            finalVertices.insert(finalVertices.end(), vertices.begin() + k2 * 5, vertices.begin() + k2 * 5 + 5);
-            finalVertices.insert(finalVertices.end(), vertices.begin() + (k1 + 1) * 5, vertices.begin() + (k1 + 1) * 5 + 5);
-            
-            // k1+1, k2, k2+1 (三角面 2)
-            // (k1+1: 2, k2: 1)
-            finalVertices.insert(finalVertices.end(), vertices.begin() + (k1 + 1) * 5, vertices.begin() + (k1 + 1) * 5 + 5);
-            finalVertices.insert(finalVertices.end(), vertices.begin() + k2 * 5, vertices.begin() + k2 * 5 + 5);
-            finalVertices.insert(finalVertices.end(), vertices.begin() + (k2 + 1) * 5, vertices.begin() + (k2 + 1) * 5 + 5);
+    for (unsigned int i = 0; i < stackCount; ++i) {
+        unsigned int k1 = i * (sectorCount + 1);
+        unsigned int k2 = k1 + sectorCount + 1;
+
+        for (unsigned int j = 0; j < sectorCount; ++j, ++k1, ++k2) {
+            if (i != 0) {
+                indices.push_back(k1);
+                indices.push_back(k2);
+                indices.push_back(k1 + 1);
+            }
+            if (i != (stackCount - 1)) {
+                indices.push_back(k1 + 1);
+                indices.push_back(k2);
+                indices.push_back(k2 + 1);
+            }
         }
     }
-    
-    // 存储最终顶点数量
-    vertexCount_ = finalVertices.size() / 5; 
 
-    // 设置VAO/VBO
-    glGenVertexArrays(1, &mesh_->VAO);
-    glGenBuffers(1, &mesh_->VBO);
+    glGenVertexArrays(1, &sphereVAO);
+    glGenBuffers(1, &sphereVBO);
+    glGenBuffers(1, &sphereEBO);
 
-    glBindVertexArray(mesh_->VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, mesh_->VBO);
-    glBufferData(GL_ARRAY_BUFFER, finalVertices.size() * sizeof(float), finalVertices.data(), GL_STATIC_DRAW);
+    glBindVertexArray(sphereVAO);
 
-    // 位置属性 (location = 0)
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glBindBuffer(GL_ARRAY_BUFFER, sphereVBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sphereEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
+
+    size_t stride = 8 * sizeof(float);
+
     glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
 
-    // 纹理坐标属性 (location = 1)
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
 
-    //glBindVertexArray(0);
-}
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
 
-void SphereObject::draw(const glm::mat4& view, const glm::mat4& projection) {
-    shader_->use();
-    glm::mat4 model = modelMatrix();
-    shader_->setMat4("model", model);
-    shader_->setMat4("view", view);
-    shader_->setMat4("projection", projection);
-    shader_->setVec3("color", color);
-
-    if (texture_)
-    {
-        glActiveTexture(GL_TEXTURE0);
-        texture_->bind();
-        shader_->setInt("texture1", 0); // 对应 shader 采样器
-    }
-
-    glBindVertexArray(mesh_->VAO);
-    glDrawArrays(GL_TRIANGLES, 0, vertexCount_);
+    glBindVertexArray(0);
 }

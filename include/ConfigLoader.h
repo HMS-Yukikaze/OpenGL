@@ -10,7 +10,7 @@ struct Config {
     std::string title = "3D Viewer";
 
     glm::vec3 cameraPos = glm::vec3(0.0f, 3.0f, 10.0f);
-    float fov = 45.0f;
+    float zoom = 45.0f;
     float movementSpeed = 2.5f;
     float mouseSensitivity = 0.1f;
 
@@ -43,7 +43,7 @@ inline Config loadConfig(const std::string& path) {
 
         auto cam = j["camera"];
         cfg.cameraPos = glm::vec3(cam["position"][0], cam["position"][1], cam["position"][2]);
-        cfg.fov = cam["fov"];
+        cfg.zoom = cam["fov"];
         cfg.movementSpeed = cam["movementSpeed"];
         cfg.mouseSensitivity = cam["mouseSensitivity"];
 

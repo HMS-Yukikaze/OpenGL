@@ -17,9 +17,14 @@ void main()
 {
     // 计算世界空间中的位置
     FragPos = vec3(model * vec4(aPos, 1.0)); 
+    
     // 计算法线 (使用法线矩阵转换到世界空间)
     Normal = normalMatrix * aNormal; 
 
     TexCoords = aTexCoords;
-    gl_Position = projection * view * vec4(aPos, 1.0);
+    
+    // ----------------------------------------------------------------
+    // 修复：必须包含 model 矩阵，否则物体将绘制在世界原点！
+    // ----------------------------------------------------------------
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
 }
